@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { LastPlayedSong } from "@/app/api/last-played/route";
 import styles from "@/app/ui/last-played.module.css";
@@ -41,16 +40,14 @@ function Record({ art, className }: { art: string | null; className: string }) {
 }
 
 /**
- * The song last played on YouTube Music, on the home page: a small record centred in the
+ * The song last played on YouTube Music, on every page: a small record centred in the
  * header that opens a card (a native popover: tap outside or Esc closes it). Fetched after
- * load so the page stays static.
+ * load so pages stay static; the header persists across navigations, so once per visit.
  */
 export default function LastPlayed() {
-  const home = usePathname() === "/";
   const [song, setSong] = useState<Song | null>(null);
 
   useEffect(() => {
-    if (!home) return;
     const controller = new AbortController();
     fetch("/api/last-played", { signal: controller.signal })
       .then((res) => (res.status === 200 ? res.json() : null))
@@ -65,9 +62,9 @@ export default function LastPlayed() {
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [home]);
+  }, []);
 
-  if (!home || !song) return <span className={styles.slot} />;
+  if (!song) return <span className={styles.slot} />;
 
   return (
     <span className={styles.slot}>

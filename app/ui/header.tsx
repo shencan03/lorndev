@@ -2,7 +2,7 @@ import Logo from "@/app/ui/logo";
 import NavLinks from "@/app/ui/nav-links";
 import LastPlayed from "@/app/ui/last-played";
 
-// Equal side columns keep the middle (the last played song, on the home page) truly
+// Equal side columns keep the middle (the last played song) truly
 // centred; only the middle gives way when the row is tight.
 export default function Header() {
   return (
