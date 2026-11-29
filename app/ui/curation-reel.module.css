@@ -20,31 +20,6 @@
   );
 }
 
-/* The kind picker doubles as the page heading. */
-.kinds {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 clamp(14px, 3vw, 32px);
-}
-.kind {
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  font-size: clamp(40px, 7vw, 84px);
-  line-height: 0.95;
-  color: color-mix(in oklch, var(--foreground) 24%, var(--background));
-  transition: color 0.25s;
-}
-.kind:hover {
-  color: var(--muted-foreground);
-}
-.kind[aria-selected="true"] {
-  color: var(--foreground);
-}
-
 /* Full-bleed strip; covers run off both edges and fade out there, which is what
    tells people it scrolls. */
 .reel {

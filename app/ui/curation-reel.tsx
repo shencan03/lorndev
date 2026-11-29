@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -113,9 +114,15 @@ function averageColor(img: HTMLImageElement): Rgb | null {
 export default function CurationReel({
   shelves,
   initial,
+  lead,
+  morph,
 }: {
   shelves: Shelf[];
   initial: string;
+  /** Item keys to open on: the first is centred, the rest follow to its right. */
+  lead?: string[];
+  /** view-transition-name prefix for the lead covers, so they can morph in. */
+  morph?: string;
 }) {
   const picked = useSyncExternalStore(
     subscribe,
@@ -126,9 +133,21 @@ export default function CurationReel({
     () => null,
   );
 
-  const [shelfId, setShelfId] = useState(initial);
-  const shelf = shelves.find((s) => s.id === shelfId) ?? shelves[0];
-  const items = picked?.[shelf.id] ?? null;
+  const shelf = shelves.find((s) => s.id === initial) ?? shelves[0];
+  const base = picked?.[shelf.id] ?? null;
+  const leadKey = lead?.join("\n") ?? "";
+  const items = useMemo(() => {
+    if (!base || !leadKey) return base;
+    const keys = leadKey.split("\n");
+    const all = "songs" in shelf ? shelf.songs.map(unpackSong) : shelf.items;
+    const front = keys
+      .map((k) => all.find((item) => item.key === k))
+      .filter((item) => item !== undefined);
+    const rest = base.filter((item) => !keys.includes(item.key));
+    const at = Math.min(START, rest.length);
+    return [...rest.slice(0, at), ...front, ...rest.slice(at)];
+  }, [base, leadKey, shelf]);
+  const leadKeys = leadKey ? leadKey.split("\n") : [];
 
   const roomRef = useRef<HTMLDivElement>(null);
   const reelRef = useRef<HTMLDivElement>(null);
@@ -300,40 +319,12 @@ export default function CurationReel({
   const centred = items?.[current];
 
   return (
-    <section
-      ref={roomRef}
-      className={styles.room}
-      aria-labelledby="curation-heading"
-    >
+    <section ref={roomRef} className={styles.room} aria-label={shelf.label}>
       <div className={styles.glow} aria-hidden />
-      <h1 id="curation-heading" className="sr-only">
-        Curation
-      </h1>
-
-      <div className="shell">
-        <div className={styles.kinds} role="tablist" aria-label="Kind">
-          {shelves.map((s) => (
-            <button
-              key={s.id}
-              id={`shelf-${s.id}`}
-              type="button"
-              role="tab"
-              aria-selected={s.id === shelf.id}
-              aria-controls="curation-reel"
-              className={cn("type-display", styles.kind)}
-              onClick={() => setShelfId(s.id)}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
 
       <div
         ref={reelRef}
         id="curation-reel"
-        role="tabpanel"
-        aria-labelledby={`shelf-${shelf.id}`}
         aria-roledescription="carousel"
         className={cn(styles.reel, shelf.square && styles.square)}
         onPointerDown={onPointerDown}
@@ -348,6 +339,13 @@ export default function CurationReel({
                   rel="noopener noreferrer"
                   draggable={false}
                   className={styles.cover}
+                  style={
+                    morph && leadKeys.includes(item.key)
+                      ? {
+                          viewTransitionName: `${morph}-${leadKeys.indexOf(item.key)}`,
+                        }
+                      : undefined
+                  }
                   aria-label={`${item.title} (${item.meta})`}
                   onClick={(e) => onCoverClick(e, i)}
                   onFocus={() => {
