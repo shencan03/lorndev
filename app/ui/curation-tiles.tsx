@@ -19,10 +19,14 @@ function Deck({
   id,
   covers,
   square,
+  named,
 }: {
   id: string;
   covers: Preview[];
   square?: boolean;
+  /** Off for the open kind: the reel's covers carry these names then, and a
+   *  name may only be on the page once or the transition is skipped. */
+  named: boolean;
 }) {
   return (
     <span className={cn(styles.deck, square && styles.squareDeck)}>
@@ -32,7 +36,11 @@ function Deck({
           <span
             key={c.key}
             className={styles.card}
-            style={{ viewTransitionName: `${coverName(id)}-${i}` }}
+            style={
+              named
+                ? { viewTransitionName: `${coverName(id)}-${i}` }
+                : undefined
+            }
           >
             <Image src={c.image} alt="" fill sizes="140px" unoptimized />
           </span>
@@ -84,14 +92,12 @@ export default function CurationTiles({
               onClick={() => toggle(s.id)}
             >
               <span className={styles.deckSlot} aria-hidden>
-                {/* The open kind's covers are in the reel, so its slot stays empty. */}
-                {!active && (
-                  <Deck
-                    id={s.id}
-                    covers={previews[s.id] ?? []}
-                    square={s.square}
-                  />
-                )}
+                <Deck
+                  id={s.id}
+                  covers={previews[s.id] ?? []}
+                  square={s.square}
+                  named={!active}
+                />
               </span>
               <h2 className={styles.word}>{s.label}</h2>
             </button>
