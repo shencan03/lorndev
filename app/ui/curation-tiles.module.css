@@ -30,6 +30,7 @@
 }
 
 .word {
+  position: relative;
   margin: 0;
   font-size: 13px;
   font-weight: 400;
@@ -38,6 +39,19 @@
 }
 .active .word {
   color: var(--foreground);
+}
+/* The open kind wears the logo's block cursor: "you are here". It hangs past the
+   text, so the name doesn't shift when it appears. */
+.active .word::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 0.42em;
+  height: 0.78em;
+  margin-left: 3px;
+  background: var(--mauve);
+  translate: 0 -50%;
 }
 @media (hover: hover) {
   .tile:hover .word {
@@ -64,24 +78,30 @@
   --cw: 112px;
   aspect-ratio: 1;
 }
+/* --lit darkens the tucked covers; --mute (0-1) greys a whole deck, set on the
+   kinds that aren't open, like the reel greys the covers beside the centred one. */
 .card {
+  --lit: 1;
   position: absolute;
   inset: 0;
   overflow: hidden;
   border-radius: 4px;
   background: var(--muted);
   box-shadow: 0 16px 32px -14px oklch(0 0 0 / 75%);
+  filter: grayscale(var(--mute, 0))
+    brightness(calc(var(--lit) * (1 - 0.5 * var(--mute, 0))));
+  transition: filter 0.25s;
 }
 .card img {
   object-fit: cover;
 }
 .card:nth-last-child(3) {
+  --lit: 0.38;
   transform: translate(24%, -12%) scale(0.88);
-  filter: brightness(0.38);
 }
 .card:nth-last-child(2) {
+  --lit: 0.62;
   transform: translate(12%, -6%) scale(0.94);
-  filter: brightness(0.62);
 }
 
 /* ---- Closed: tiles, two to a row; an odd last tile takes the full row. */
@@ -137,6 +157,17 @@
 }
 .strip .word {
   font-size: 12px;
+}
+.strip .tile:not(.active) {
+  --mute: 1;
+}
+.strip .tile:not(.active):active {
+  --mute: 0;
+}
+@media (hover: hover) {
+  .strip .tile:not(.active):hover {
+    --mute: 0;
+  }
 }
 
 .panel {
