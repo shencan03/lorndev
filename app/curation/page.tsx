@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import CurationReel, { type Shelf } from "@/app/ui/curation-reel";
+import type { Shelf } from "@/app/ui/curation-reel";
+import CurationTiles, { type Preview } from "@/app/ui/curation-tiles";
 import { MOVIES } from "@/app/lib/tmdb/catalogue/movie";
 import { getMovie } from "@/app/lib/tmdb/getMovie";
 import { getFavoriteSeries } from "@/app/lib/tmdb/getFavoriteSeries";
 import { getFavoriteGames } from "@/app/lib/igdb/getFavoriteGames";
 import { getFavoriteBooks } from "@/app/lib/googlebooks/getFavoriteBooks";
 import { LIKED_SONGS } from "@/app/lib/ytmusic/getSong";
-import { packSong } from "@/app/lib/ytmusic/songArt";
+import { packSong, songArt } from "@/app/lib/ytmusic/songArt";
+import { shuffled } from "@/app/lib/shuffle";
 
 const description =
   "Songs, movies, TV shows, games and books I'd like to share";
@@ -40,7 +42,7 @@ export default async function Curation() {
   const shelves: Shelf[] = [
     {
       id: "tv",
-      label: "TV",
+      label: "tv",
       items: series.map((tv) => ({
         key: tv.url,
         title: tv.name,
@@ -51,7 +53,7 @@ export default async function Curation() {
     },
     {
       id: "movies",
-      label: "Movies",
+      label: "movies",
       items: movies.map((movie) => ({
         key: movie.url,
         title: movie.title,
@@ -62,7 +64,7 @@ export default async function Curation() {
     },
     {
       id: "games",
-      label: "Games",
+      label: "games",
       items: games.map((game) => ({
         key: game.url,
         title: game.name,
@@ -73,7 +75,7 @@ export default async function Curation() {
     },
     {
       id: "books",
-      label: "Books",
+      label: "books",
       items: books.map((book) => ({
         key: book.url,
         title: book.title,
@@ -84,12 +86,30 @@ export default async function Curation() {
     },
     {
       id: "songs",
-      label: "Songs",
+      label: "songs",
       square: true,
       max: 24,
       songs: LIKED_SONGS.map(packSong),
     },
   ];
 
-  return <CurationReel shelves={shelves} initial="movies" />;
+  // Three covers per kind for its tile, picked at build. The keys let the reel open on
+  // these same three, so they can fly from the tile into it.
+  const previews: Record<string, Preview[]> = Object.fromEntries(
+    shelves.map((shelf) => [
+      shelf.id,
+      "songs" in shelf
+        ? shuffled(LIKED_SONGS)
+            .slice(0, 3)
+            .map((song) => ({
+              key: song.videoId,
+              image: songArt(song.thumbnail, 240),
+            }))
+        : shuffled(shelf.items)
+            .slice(0, 3)
+            .map(({ key, image }) => ({ key, image })),
+    ]),
+  );
+
+  return <CurationTiles shelves={shelves} previews={previews} />;
 }

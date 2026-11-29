@@ -176,3 +176,24 @@
   inherits: true;
   initial-value: 218;
 }
+
+/* View transitions (curation tiles <-> reel; see app/ui/curation-tiles.tsx). Only that
+   page names elements, so elsewhere these never apply. */
+::view-transition-group(*) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+}
+/* Tiles change size: clip them and keep their content unstretched, centred. */
+::view-transition-group(*.tile) {
+  overflow: clip;
+}
+::view-transition-old(*.tile),
+::view-transition-new(*.tile) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+}

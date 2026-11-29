@@ -1,0 +1,185 @@
+/* Curation as tiles. Each kind shows three of its covers, stacked straight, with a
+   quiet name underneath. Opening one keeps the tiles: they shrink into a strip at
+   the top, and the tapped tile's covers fly into the reel below (see curation-tiles.tsx; the transition timing is in globals.css). */
+.stack {
+  display: flex;
+  flex-direction: column;
+  /* Header ~4.5rem, footer ~3.5rem: fill the screen between them. */
+  min-height: calc(100svh - 8rem);
+  border-top: 1px solid var(--border);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  view-transition-class: tile;
+  -webkit-tap-highlight-color: transparent;
+}
+.tile:active {
+  background: color-mix(in oklch, var(--background) 82%, var(--muted));
+}
+.tile:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: -2px;
+}
+
+.word {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+  transition: color 0.25s;
+}
+.active .word {
+  color: var(--foreground);
+}
+@media (hover: hover) {
+  .tile:hover .word {
+    color: var(--foreground);
+  }
+}
+
+/* ---- The deck: three covers, uncropped and in full color, the front one plus two
+   tucked up and to the right. Offsets are in % so it scales as one piece. */
+.deckSlot {
+  display: grid;
+  place-items: center;
+}
+.deck {
+  --cw: 92px;
+  position: relative;
+  display: block;
+  width: var(--cw);
+  aspect-ratio: 2 / 3;
+  /* The tucked covers stick out to the right; shift back so the whole sits centred. */
+  translate: -11% 6%;
+}
+.squareDeck {
+  --cw: 112px;
+  aspect-ratio: 1;
+}
+.card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--muted);
+  box-shadow: 0 16px 32px -14px oklch(0 0 0 / 75%);
+}
+.card img {
+  object-fit: cover;
+}
+.card:nth-last-child(3) {
+  transform: translate(24%, -12%) scale(0.88);
+  filter: brightness(0.38);
+}
+.card:nth-last-child(2) {
+  transform: translate(12%, -6%) scale(0.94);
+  filter: brightness(0.62);
+}
+
+/* ---- Closed: tiles, two to a row; an odd last tile takes the full row. */
+.tiles {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(190px, 1fr);
+}
+.tiles .tile {
+  gap: 22px;
+  padding: 28px 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.tiles .tile:nth-child(odd) {
+  border-right: 1px solid var(--border);
+}
+.tiles .tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  border-right: 0;
+}
+.tiles .tile:nth-last-child(-n + 2) {
+  border-bottom: 0;
+}
+.tiles .tile:last-child:nth-child(odd) .deck {
+  --cw: 104px;
+}
+.tiles .tile:last-child:nth-child(odd) .squareDeck {
+  --cw: 128px;
+}
+
+/* ---- Open: the same tiles in one row, small; the reel takes the rest. */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+}
+.strip .tile {
+  gap: 10px;
+  padding: 14px 4px 12px;
+}
+.strip .tile + .tile {
+  border-left: 1px solid var(--border);
+}
+.strip .deckSlot {
+  height: 48px;
+}
+.strip .deck {
+  --cw: 28px;
+}
+.strip .squareDeck {
+  --cw: 38px;
+}
+.strip .word {
+  font-size: 12px;
+}
+
+.panel {
+  display: grid;
+  flex: 1;
+  align-content: center;
+}
+
+@media (width >= 48rem) {
+  .tiles,
+  .strip {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 2.5rem;
+  }
+  .tiles {
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  }
+  .tiles .tile,
+  .tiles .tile:nth-child(odd),
+  .tiles .tile:last-child:nth-child(odd) {
+    grid-column: auto;
+    border: 0;
+  }
+  .tiles .tile + .tile {
+    border-left: 1px solid var(--border);
+  }
+  .tiles .deck,
+  .tiles .tile:last-child:nth-child(odd) .deck {
+    --cw: 120px;
+  }
+  .tiles .squareDeck,
+  .tiles .tile:last-child:nth-child(odd) .squareDeck {
+    --cw: 144px;
+  }
+  .strip .deckSlot {
+    height: 64px;
+  }
+  .strip .deck {
+    --cw: 38px;
+  }
+  .strip .squareDeck {
+    --cw: 50px;
+  }
+}

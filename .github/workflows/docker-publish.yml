@@ -103,6 +103,16 @@ jobs:
     runs-on: [self-hosted]
 
     steps:
+      # Pull first, here rather than only in the Makefile: make runs the Makefile already
+      # on disk, so a stale checkout would never pull the Makefile that pulls (this kept
+      # compose.yaml on the server out of date). --ff-only fails loudly on local edits.
+      - name: Update the server checkout
+        shell: bash
+        working-directory: /home/ubuntu/lorndev
+        run: |
+          git fetch origin main
+          git pull --ff-only origin main
+
       - name: Run redeploy make script
         shell: bash
         working-directory: /home/ubuntu/lorndev
