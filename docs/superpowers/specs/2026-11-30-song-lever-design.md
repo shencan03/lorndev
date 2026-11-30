@@ -59,3 +59,12 @@ Scrolling and clicking the reel are paused during the roll (~1.5s).
 Exact lever dimensions and travel, strip length, easing curves, blur amount, and how the
 strip overlay is layered over the existing `--t` scaling (likely inside `.cover`, so scale
 and greyscale still apply).
+
+## Revision (2026-11-30): a deck, not a lever
+
+Two drawn levers (a glossy ball, then flat CSS pieces) were rejected as looking awful:
+shapes drawn to depict a mechanism read as clip art next to the site's real covers. The
+handle is now the next hand itself: a deck of its first three covers, styled like the
+`/curation` tile decks, standing at the right of the caption row. Pulling it down (or
+tapping) deals its front card toward the reel and rolls the windows; the centre window
+lands on that card. The deck nudges once per page load. See `app/ui/deal-deck.tsx`.

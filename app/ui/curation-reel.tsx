@@ -14,7 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { shuffled } from "@/app/lib/shuffle";
 import { unpackSong, type PackedSong } from "@/app/lib/ytmusic/songArt";
-import Lever from "@/app/ui/lever";
+import DealDeck from "@/app/ui/deal-deck";
 import styles from "@/app/ui/curation-reel.module.css";
 
 export type CurationItem = {
@@ -50,6 +50,9 @@ const PLACEHOLDERS = 7;
 // null (placeholders), and the client snapshot is computed once per page load.
 let picks: Record<string, CurationItem[]> | null = null;
 const subscribe = () => () => {};
+// The next hand per shelf, dealt in the browser like picks; the deck shows its first
+// three, and a pull lays it out.
+const hands: Record<string, CurationItem[]> = {};
 
 // The row nudges once per page load to show that it scrolls.
 let hinted = false;
@@ -181,6 +184,13 @@ export default function CurationReel({
   const landAt = useRef<number | null>(null);
   const total = "songs" in shelf ? shelf.songs.length : shelf.items.length;
   const canPull = shelf.max !== undefined && total > shelf.max;
+  const firstHand = useSyncExternalStore(
+    subscribe,
+    () => (canPull ? (hands[shelf.id] ??= pickFrom(shelf)) : null),
+    () => null,
+  );
+  const [dealt, setDealt] = useState<CurationItem[] | null>(null);
+  const hand = dealt ?? firstHand;
 
   const roomRef = useRef<HTMLDivElement>(null);
   const reelRef = useRef<HTMLDivElement>(null);
@@ -352,10 +362,15 @@ export default function CurationReel({
   };
 
   const pull = async () => {
-    if (rolling.current || !shown) return;
+    if (rolling.current || !shown || !hand) return;
     rolling.current = true;
     const at = currentRef.current;
-    const next = pickFrom(shelf);
+    // Lay the hand out with the deck's three from the centre rightward, so the
+    // centre window lands on the cover that was on top of the deck.
+    const deck = hand.slice(0, 3);
+    const rest = hand.slice(3);
+    const pos = Math.min(at, rest.length);
+    const next = [...rest.slice(0, pos), ...deck, ...rest.slice(pos)];
     const lo = Math.max(0, at - SPAN);
     const hi = Math.min(next.length, shown.length) - 1;
     const end = Math.min(hi, at + SPAN);
@@ -383,6 +398,7 @@ export default function CurationReel({
   const land = (next: CurationItem[], at: number) => {
     landAt.current = at;
     setRolled(next);
+    setDealt(pickFrom(shelf));
     setRoll(null);
     rolling.current = false;
   };
@@ -493,12 +509,14 @@ export default function CurationReel({
             </h2>
             <p className={styles.meta}>{centred?.meta}</p>
           </div>
-          {canPull && (
-            <Lever
+          {canPull && hand && (
+            <DealDeck
+              covers={hand.slice(0, 3)}
               label={`Pull for new ${shelf.label}`}
               disabled={!!roll}
+              dealing={!!roll}
               onPull={pull}
-              className={styles.lever}
+              className={styles.deck}
             />
           )}
         </div>

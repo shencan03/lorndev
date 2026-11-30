@@ -155,7 +155,7 @@
   }
 }
 
-/* Like a home band: the title at the left, the lever (when the shelf has more than
+/* Like a home band: the title at the left, the deck (when the shelf has more than
    it shows) standing at the right on the same line. */
 .caption {
   position: relative;
@@ -169,13 +169,11 @@
   flex: 1;
   min-width: 0;
 }
-/* Its housing sits level with the meta line; the empty lower half (where the knob
-   swings on a pull) hangs into the room's bottom padding. */
-.lever {
+/* Its bottom sits level with the meta line. */
+.deck {
   flex: none;
   align-self: flex-end;
-  margin-right: -6px;
-  margin-bottom: calc(-1 * var(--l) - 14px);
+  margin-bottom: 4px;
 }
 .title {
   display: flex;

@@ -1,0 +1,113 @@
+/* The next hand: three covers stacked like the tiles' decks
+   (curation-tiles.module.css), the front one in full, two tucked behind. --pull
+   (registered in globals.css, 0-1) drags it down like a lever. */
+.deck {
+  --cw: 64px;
+  position: relative;
+  display: block;
+  width: var(--cw);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  /* The tucked covers stick out up and right; leave them room. */
+  margin: calc(var(--cw) * 0.12) calc(var(--cw) * 0.24) 0 0;
+  transform: translateY(calc(var(--pull) * var(--travel)))
+    rotate(calc(var(--pull) * -5deg));
+  transform-origin: 50% 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (min-width: 641px) {
+  .deck {
+    --cw: 76px;
+  }
+}
+.deck:disabled {
+  cursor: default;
+}
+.deck:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+.card {
+  --lit: 1;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--muted);
+  box-shadow: 0 16px 32px -14px oklch(0 0 0 / 75%);
+  filter: brightness(var(--lit));
+  transition:
+    transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+    filter 0.3s;
+}
+.card img {
+  object-fit: cover;
+  pointer-events: none;
+}
+.card:nth-last-child(3) {
+  --lit: 0.38;
+  transform: translate(24%, -12%) scale(0.88);
+}
+.card:nth-last-child(2) {
+  --lit: 0.62;
+  transform: translate(12%, -6%) scale(0.94);
+}
+
+/* While the reel rolls, the front card is out on the table and the two behind
+   step forward. */
+.dealing .card:nth-last-child(1) {
+  animation: deal 0.45s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+.dealing .card:nth-last-child(2) {
+  --lit: 1;
+  transform: none;
+}
+.dealing .card:nth-last-child(3) {
+  --lit: 0.62;
+  transform: translate(12%, -6%) scale(0.94);
+}
+@keyframes deal {
+  to {
+    opacity: 0;
+    transform: translate(-90%, -70%) rotate(-14deg) scale(1.15);
+  }
+}
+
+/* A quick yank down, then a spring back that overshoots a touch. */
+.yank {
+  transition: --pull 0.15s cubic-bezier(0.5, 0, 1, 0.6);
+}
+.spring {
+  transition: --pull 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+/* Once per page load: a small tug, as if pulled and let go. */
+.hint {
+  animation: tug 1s cubic-bezier(0.3, 0, 0.3, 1) 1.4s 1;
+}
+@keyframes tug {
+  35% {
+    --pull: 0.35;
+  }
+  100% {
+    --pull: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .yank,
+  .spring {
+    transition: none;
+  }
+  .dealing .card:nth-last-child(1),
+  .hint {
+    animation: none;
+  }
+}
