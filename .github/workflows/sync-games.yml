@@ -31,14 +31,17 @@ jobs:
         with:
           ref: main
 
-      # Read through the API rather than the raw URL, whose CDN can serve a stale copy.
-      # Unauthenticated on purpose: GITHUB_TOKEN is scoped to this repo and gets a 403
-      # from the Gists API, while a secret gist is readable by anyone with its ID.
+      # Clone the gist over git rather than reading the API or the raw URL. The API allows
+      # only 60 unauthenticated calls an hour per IP, shared with everyone on the hosted
+      # runner's IP, so some days it answers 403 (GITHUB_TOKEN can't read gists, it gets a
+      # 403 too). The raw URL's CDN can serve a stale copy. A git clone has neither problem,
+      # and a secret gist is readable by anyone with its ID.
       - name: Fetch games list
         run: |
-          set -o pipefail
-          curl -fsSL --retry 3 -H "Accept: application/vnd.github+json" "https://api.github.com/gists/$GIST_ID" \
-            | jq -er '.files["games.txt"].content // error("games.txt missing from gist")' > "$CATALOGUE"
+          git clone --quiet --depth 1 "https://gist.github.com/$GIST_ID.git" "$RUNNER_TEMP/gist"
+          test -f "$RUNNER_TEMP/gist/games.txt" || { echo "::error::games.txt missing from gist"; exit 1; }
+          # The gist file has no trailing newline; add one, as the committed file has.
+          { cat "$RUNNER_TEMP/gist/games.txt"; echo; } > "$CATALOGUE"
 
       - name: Commit and redeploy if changed
         env:
