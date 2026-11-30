@@ -361,10 +361,28 @@ export default function CurationReel({
     slots()[currentRef.current + step]?.querySelector("a")?.focus();
   };
 
+  // Smooth-scroll to a slot and resolve once the reel stops (or after a cap, where
+  // scrollend isn't supported).
+  const glideTo = (index: number) =>
+    new Promise<void>((resolve) => {
+      const reel = reelRef.current;
+      if (!reel) return resolve();
+      const done = () => {
+        clearTimeout(cap);
+        reel.removeEventListener("scrollend", done);
+        resolve();
+      };
+      const cap = setTimeout(done, 1200);
+      reel.addEventListener("scrollend", done);
+      centerOn(index);
+    });
+
   const pull = async () => {
     if (rolling.current || !shown || !hand) return;
     rolling.current = true;
-    const at = currentRef.current;
+    // A new hand starts at the beginning: glide back there first, then roll.
+    const at = Math.min(START, shown.length - 1);
+    if (currentRef.current !== at) await glideTo(at);
     // Lay the hand out with the deck's three from the centre rightward, so the
     // centre window lands on the cover that was on top of the deck.
     const deck = hand.slice(0, 3);
