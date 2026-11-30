@@ -177,6 +177,13 @@
   initial-value: 218;
 }
 
+/* How far the song lever is pulled, 0–1 (app/ui/lever.tsx), so it can ease back. */
+@property --pull {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
 /* View transitions (curation tiles <-> reel; see app/ui/curation-tiles.tsx). Only that
    page names elements, so elsewhere these never apply. */
 ::view-transition-group(*) {

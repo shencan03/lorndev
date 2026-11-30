@@ -20,6 +20,20 @@
   );
 }
 
+/* The reel and, when the shelf has more than it shows, its lever. */
+.machine {
+  position: relative;
+}
+/* At the right edge, over the fade, centred on the covers (the reel pads 36px above
+   them and 20px below). */
+.lever {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% + 8px);
+  right: clamp(4px, 4vw, 48px);
+  translate: 0 -50%;
+}
+
 /* Full-bleed strip; covers run off both edges and fade out there, which is what
    tells people it scrolls. */
 .reel {
@@ -102,6 +116,56 @@
   }
   100% {
     transform: none;
+  }
+}
+
+/* ---- A pull: each window in view runs down a column of blurred covers and lands
+   on its new one, the windows stopping left to right (see curation-reel.tsx). The
+   column is [spare, new, ...blur, old]; it starts on old and comes to rest on new,
+   overshooting a touch onto the spare above it. */
+.rolling {
+  overflow-x: hidden;
+  pointer-events: none;
+}
+.column {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--n) * 100%);
+  transform: translateY(calc(-100% / var(--n)));
+  animation:
+    run var(--d) cubic-bezier(0.15, 0.55, 0.25, 1.12) both,
+    smear var(--d) linear both;
+}
+.column > span {
+  flex: 1 1 0;
+  background: var(--muted) center / cover no-repeat;
+}
+@keyframes run {
+  from {
+    transform: translateY(calc(-100% * (var(--n) - 1) / var(--n)));
+  }
+}
+@keyframes smear {
+  12% {
+    filter: blur(6px);
+  }
+  65% {
+    filter: blur(2px);
+  }
+  85%,
+  100% {
+    filter: none;
+  }
+}
+/* With reduced motion there's no roll: the new covers fade in. */
+.faded .cover img {
+  animation: fade-in 0.4s ease both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 

@@ -14,6 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { shuffled } from "@/app/lib/shuffle";
 import { unpackSong, type PackedSong } from "@/app/lib/ytmusic/songArt";
+import Lever from "@/app/ui/lever";
 import styles from "@/app/ui/curation-reel.module.css";
 
 export type CurationItem = {
@@ -55,6 +56,27 @@ let hinted = false;
 
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// A pull rolls the centred cover and this many either side, like a slot machine's
+// windows; covers further out swap unseen.
+const SPAN = 2;
+// Blurred covers each window runs through before it lands.
+const BLUR = 6;
+// The leftmost window stops after BASE ms, each next one STAGGER ms later.
+const BASE = 900;
+const STAGGER = 150;
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const preload = (src: string) =>
+  new Promise<void>((resolve) => {
+    const img = new window.Image();
+    img.onload = img.onerror = () => resolve();
+    img.src = src;
+  });
+
+/** A roll in progress: each window's column of covers, top to bottom, ending on the
+ *  cover it leaves. It runs down until the second one (the new cover) sits in view. */
+type Roll = { next: CurationItem[]; columns: Map<number, string[]> };
 
 type Rgb = [number, number, number];
 
@@ -149,6 +171,17 @@ export default function CurationReel({
   }, [base, leadKey, shelf]);
   const leadKeys = leadKey ? leadKey.split("\n") : [];
 
+  // The lever deals a fresh set; until then the reel shows the page-load pick.
+  const [rolled, setRolled] = useState<CurationItem[] | null>(null);
+  const shown = rolled ?? items;
+  const [roll, setRoll] = useState<Roll | null>(null);
+  const [faded, setFaded] = useState(false);
+  const rolling = useRef(false);
+  // After a pull the reel stays where it was rather than going back to START.
+  const landAt = useRef<number | null>(null);
+  const total = "songs" in shelf ? shelf.songs.length : shelf.items.length;
+  const canPull = shelf.max !== undefined && total > shelf.max;
+
   const roomRef = useRef<HTMLDivElement>(null);
   const reelRef = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(START);
@@ -194,14 +227,15 @@ export default function CurationReel({
     });
   }, []);
 
-  // Open each shelf a couple of covers in.
+  // Open each shelf a couple of covers in (after a pull, stay put).
   useLayoutEffect(() => {
-    if (!items) return;
-    const start = Math.min(START, items.length - 1);
+    if (!shown) return;
+    const start = Math.min(landAt.current ?? START, shown.length - 1);
+    landAt.current = null;
     currentRef.current = -1;
     centerOn(start, false);
     paint();
-  }, [items, centerOn, paint]);
+  }, [shown, centerOn, paint]);
 
   // The first time real covers appear, nudge the row once.
   useEffect(() => {
@@ -227,6 +261,7 @@ export default function CurationReel({
     };
     // A plain vertical wheel moves the reel too, until it reaches either end.
     const onWheel = (e: WheelEvent) => {
+      if (rolling.current) return e.preventDefault();
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       const max = reel.scrollWidth - reel.clientWidth;
       if (
@@ -250,7 +285,7 @@ export default function CurationReel({
 
   // Light the room with the centred cover's color.
   useEffect(() => {
-    const src = items?.[current]?.image;
+    const src = shown?.[current]?.image;
     if (!src) return;
     let stale = false;
     glowOf(src).then((glow) => {
@@ -263,7 +298,7 @@ export default function CurationReel({
     return () => {
       stale = true;
     };
-  }, [current, items]);
+  }, [current, shown]);
 
   // Mouse drag; touch and trackpads scroll natively. Listeners go on the window
   // (not pointer capture) so a plain click still lands on the cover link.
@@ -316,64 +351,148 @@ export default function CurationReel({
     slots()[currentRef.current + step]?.querySelector("a")?.focus();
   };
 
-  const centred = items?.[current];
+  const pull = async () => {
+    if (rolling.current || !shown) return;
+    rolling.current = true;
+    const at = currentRef.current;
+    const next = pickFrom(shelf);
+    const lo = Math.max(0, at - SPAN);
+    const hi = Math.min(next.length, shown.length) - 1;
+    const end = Math.min(hi, at + SPAN);
+    // Give the covers that land in view a moment, so the windows stop on real art.
+    await Promise.race([
+      Promise.all(next.slice(lo, end + 1).map((item) => preload(item.image))),
+      wait(700),
+    ]);
+    if (prefersReducedMotion()) {
+      setFaded(true);
+      land(next, at);
+      return;
+    }
+    // The blur runs through covers already on the page, so they're cached.
+    const pool = shown.map((item) => item.image);
+    const columns = new Map<number, string[]>();
+    for (let i = lo; i <= end; i++) {
+      const [spare, ...blur] = shuffled(pool).slice(0, BLUR + 1);
+      columns.set(i, [spare, next[i].image, ...blur, shown[i].image]);
+    }
+    setFaded(false);
+    setRoll({ next, columns });
+  };
+
+  const land = (next: CurationItem[], at: number) => {
+    landAt.current = at;
+    setRolled(next);
+    setRoll(null);
+    rolling.current = false;
+  };
+
+  const centred = shown?.[current];
+  const lastWindow = roll ? Math.max(...roll.columns.keys()) : -1;
 
   return (
     <section ref={roomRef} className={styles.room} aria-label={shelf.label}>
       <div className={styles.glow} aria-hidden />
 
-      <div
-        ref={reelRef}
-        id="curation-reel"
-        aria-roledescription="carousel"
-        className={cn(styles.reel, shelf.square && styles.square)}
-        onPointerDown={onPointerDown}
-        onKeyDown={onKeyDown}
-      >
-        {items
-          ? items.map((item, i) => (
-              <div key={item.key} className={styles.slot}>
-                <a
-                  href={item.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  draggable={false}
-                  className={styles.cover}
-                  style={
-                    morph && leadKeys.includes(item.key)
-                      ? {
-                          viewTransitionName: `${morph}-${leadKeys.indexOf(item.key)}`,
-                        }
-                      : undefined
-                  }
-                  aria-label={`${item.title} (${item.meta})`}
-                  onClick={(e) => onCoverClick(e, i)}
-                  onFocus={() => {
-                    if (i !== currentRef.current) centerOn(i);
-                  }}
-                >
-                  <Image
-                    src={item.image}
-                    alt=""
-                    fill
-                    sizes="220px"
-                    unoptimized
-                    loading={Math.abs(i - START) <= 4 ? "eager" : "lazy"}
+      <div className={styles.machine}>
+        <div
+          ref={reelRef}
+          id="curation-reel"
+          aria-roledescription="carousel"
+          aria-busy={roll ? true : undefined}
+          className={cn(
+            styles.reel,
+            shelf.square && styles.square,
+            roll && styles.rolling,
+            faded && styles.faded,
+          )}
+          onPointerDown={onPointerDown}
+          onKeyDown={onKeyDown}
+        >
+          {shown
+            ? shown.map((item, i) => (
+                <div key={item.key} className={styles.slot}>
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     draggable={false}
-                  />
-                </a>
-              </div>
-            ))
-          : Array.from({ length: PLACEHOLDERS }, (_, i) => (
-              <div
-                key={i}
-                className={styles.slot}
-                style={{ "--t": i === START ? 1 : 0 } as CSSProperties}
-                aria-hidden
-              >
-                <div className={styles.cover} />
-              </div>
-            ))}
+                    className={styles.cover}
+                    style={
+                      morph && leadKeys.includes(item.key)
+                        ? {
+                            viewTransitionName: `${morph}-${leadKeys.indexOf(item.key)}`,
+                          }
+                        : undefined
+                    }
+                    aria-label={`${item.title} (${item.meta})`}
+                    onClick={(e) => onCoverClick(e, i)}
+                    onFocus={() => {
+                      if (i !== currentRef.current) centerOn(i);
+                    }}
+                  >
+                    <Image
+                      src={item.image}
+                      alt=""
+                      fill
+                      sizes="220px"
+                      unoptimized
+                      loading={Math.abs(i - START) <= 4 ? "eager" : "lazy"}
+                      draggable={false}
+                    />
+                    {roll?.columns.has(i) && (
+                      <span
+                        className={styles.column}
+                        style={
+                          {
+                            "--n": roll.columns.get(i)!.length,
+                            "--d": `${BASE + (i - Math.min(...roll.columns.keys())) * STAGGER}ms`,
+                          } as CSSProperties
+                        }
+                        aria-hidden
+                        // The last window to stop ends the roll.
+                        onAnimationEnd={
+                          i === lastWindow
+                            ? (e) => {
+                                if (
+                                  e.target === e.currentTarget &&
+                                  rolling.current
+                                )
+                                  land(roll.next, currentRef.current);
+                              }
+                            : undefined
+                        }
+                      >
+                        {roll.columns.get(i)!.map((src, k) => (
+                          <span
+                            key={k}
+                            style={{ backgroundImage: `url("${src}")` }}
+                          />
+                        ))}
+                      </span>
+                    )}
+                  </a>
+                </div>
+              ))
+            : Array.from({ length: PLACEHOLDERS }, (_, i) => (
+                <div
+                  key={i}
+                  className={styles.slot}
+                  style={{ "--t": i === START ? 1 : 0 } as CSSProperties}
+                  aria-hidden
+                >
+                  <div className={styles.cover} />
+                </div>
+              ))}
+        </div>
+        {canPull && (
+          <Lever
+            label={`Pull for new ${shelf.label}`}
+            disabled={!!roll}
+            onPull={pull}
+            className={styles.lever}
+          />
+        )}
       </div>
 
       <div className="shell">
