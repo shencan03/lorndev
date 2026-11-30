@@ -24,8 +24,8 @@
     --cw: 76px;
   }
 }
-.deck:disabled {
-  cursor: default;
+.deck:not(:disabled) {
+  cursor: grab;
 }
 .deck:focus-visible {
   outline: 2px solid var(--mauve);
@@ -87,16 +87,26 @@
   transition: --pull 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
-/* Once per page load: a small tug, as if pulled and let go. */
-.hint {
-  animation: tug 1s cubic-bezier(0.3, 0, 0.3, 1) 1.4s 1;
+/* Beckoning (see deal-deck.tsx): the deck tugs down like a lever while its front
+   card peels up and leans toward the reel, as if about to be dealt, then settles. */
+.beckon {
+  animation: tug 1.1s cubic-bezier(0.3, 0, 0.3, 1);
 }
 @keyframes tug {
-  35% {
-    --pull: 0.35;
+  30% {
+    --pull: 0.3;
   }
   100% {
     --pull: 0;
+  }
+}
+.beckon .card:nth-last-child(1) {
+  animation: peel 1.1s cubic-bezier(0.3, 0, 0.3, 1);
+}
+@keyframes peel {
+  40% {
+    transform: translate(-18%, -16%) rotate(-7deg);
+    box-shadow: 0 22px 36px -12px oklch(0 0 0 / 80%);
   }
 }
 
@@ -107,7 +117,8 @@
     transition: none;
   }
   .dealing .card:nth-last-child(1),
-  .hint {
+  .beckon,
+  .beckon .card {
     animation: none;
   }
 }

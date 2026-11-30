@@ -9,8 +9,14 @@ import styles from "@/app/ui/deal-deck.module.css";
 const TRAVEL = 44;
 const LATCH = 0.6;
 
-// The deck nudges down once per page load, to show it can be pulled.
-let hinted = false;
+// Until it's first pulled, the deck beckons: a tug down with its front card leaning
+// toward the reel. First after FIRST ms, then every EVERY ms, at most BECKONS times
+// per page load.
+const FIRST = 1600;
+const EVERY = 7000;
+const BECKONS = 4;
+let beckoned = 0;
+let used = false;
 
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -42,22 +48,38 @@ export default function DealDeck({
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || hinted || reducedMotion()) return;
-    hinted = true;
-    el.classList.add(styles.hint);
-    const done = () => el.classList.remove(styles.hint);
-    el.addEventListener("animationend", done, { once: true });
+    if (!el || reducedMotion()) return;
+    let timer = 0;
+    const done = (e: AnimationEvent) => {
+      if (e.target === el) el.classList.remove(styles.beckon);
+    };
+    const beckon = () => {
+      if (used || beckoned >= BECKONS) return;
+      // Not while it's being held or the reel is rolling.
+      if (!drag.current && !el.disabled) {
+        beckoned++;
+        el.classList.add(styles.beckon);
+      }
+      timer = window.setTimeout(beckon, EVERY);
+    };
+    el.addEventListener("animationend", done);
+    timer = window.setTimeout(beckon, beckoned ? EVERY : FIRST);
+    return () => {
+      clearTimeout(timer);
+      el.removeEventListener("animationend", done);
+    };
   }, []);
 
   const set = (p: number, ease?: "yank" | "spring") => {
     const el = ref.current;
     if (!el) return;
-    el.classList.remove(styles.yank, styles.spring, styles.hint);
+    el.classList.remove(styles.yank, styles.spring, styles.beckon);
     if (ease) el.classList.add(styles[ease]);
     el.style.setProperty("--pull", String(p));
   };
 
   const pull = () => {
+    used = true;
     set(1, "yank");
     navigator.vibrate?.(12);
     setTimeout(() => set(0, "spring"), 160);

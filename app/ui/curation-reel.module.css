@@ -183,6 +183,9 @@
   font-size: clamp(32px, 5vw, 56px);
 }
 .title span {
+  min-width: 0;
+  /* One-word titles longer than the row break rather than run under the deck. */
+  overflow-wrap: anywhere;
   animation: rise 0.35s ease both;
 }
 @keyframes rise {
