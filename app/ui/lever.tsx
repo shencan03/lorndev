@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import styles from "@/app/ui/lever.module.css";
 
 // Rod length either side of the pivot; a full pull moves the knob 2L down.
-const L = 44;
+const L = 56;
 // Past this share of the travel the lever latches and pulls.
 const LATCH = 0.6;
 

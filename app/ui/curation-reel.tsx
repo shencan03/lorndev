@@ -394,113 +394,113 @@ export default function CurationReel({
     <section ref={roomRef} className={styles.room} aria-label={shelf.label}>
       <div className={styles.glow} aria-hidden />
 
-      <div className={styles.machine}>
-        <div
-          ref={reelRef}
-          id="curation-reel"
-          aria-roledescription="carousel"
-          aria-busy={roll ? true : undefined}
-          className={cn(
-            styles.reel,
-            shelf.square && styles.square,
-            roll && styles.rolling,
-            faded && styles.faded,
-          )}
-          onPointerDown={onPointerDown}
-          onKeyDown={onKeyDown}
-        >
-          {shown
-            ? shown.map((item, i) => (
-                <div key={item.key} className={styles.slot}>
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    draggable={false}
-                    className={styles.cover}
-                    style={
-                      morph && leadKeys.includes(item.key)
-                        ? {
-                            viewTransitionName: `${morph}-${leadKeys.indexOf(item.key)}`,
-                          }
-                        : undefined
-                    }
-                    aria-label={`${item.title} (${item.meta})`}
-                    onClick={(e) => onCoverClick(e, i)}
-                    onFocus={() => {
-                      if (i !== currentRef.current) centerOn(i);
-                    }}
-                  >
-                    <Image
-                      src={item.image}
-                      alt=""
-                      fill
-                      sizes="220px"
-                      unoptimized
-                      loading={Math.abs(i - START) <= 4 ? "eager" : "lazy"}
-                      draggable={false}
-                    />
-                    {roll?.columns.has(i) && (
-                      <span
-                        className={styles.column}
-                        style={
-                          {
-                            "--n": roll.columns.get(i)!.length,
-                            "--d": `${BASE + (i - Math.min(...roll.columns.keys())) * STAGGER}ms`,
-                          } as CSSProperties
-                        }
-                        aria-hidden
-                        // The last window to stop ends the roll.
-                        onAnimationEnd={
-                          i === lastWindow
-                            ? (e) => {
-                                if (
-                                  e.target === e.currentTarget &&
-                                  rolling.current
-                                )
-                                  land(roll.next, currentRef.current);
-                              }
-                            : undefined
-                        }
-                      >
-                        {roll.columns.get(i)!.map((src, k) => (
-                          <span
-                            key={k}
-                            style={{ backgroundImage: `url("${src}")` }}
-                          />
-                        ))}
-                      </span>
-                    )}
-                  </a>
-                </div>
-              ))
-            : Array.from({ length: PLACEHOLDERS }, (_, i) => (
-                <div
-                  key={i}
-                  className={styles.slot}
-                  style={{ "--t": i === START ? 1 : 0 } as CSSProperties}
-                  aria-hidden
-                >
-                  <div className={styles.cover} />
-                </div>
-              ))}
-        </div>
-        {canPull && (
-          <Lever
-            label={`Pull for new ${shelf.label}`}
-            disabled={!!roll}
-            onPull={pull}
-            className={styles.lever}
-          />
+      <div
+        ref={reelRef}
+        id="curation-reel"
+        aria-roledescription="carousel"
+        aria-busy={roll ? true : undefined}
+        className={cn(
+          styles.reel,
+          shelf.square && styles.square,
+          roll && styles.rolling,
+          faded && styles.faded,
         )}
+        onPointerDown={onPointerDown}
+        onKeyDown={onKeyDown}
+      >
+        {shown
+          ? shown.map((item, i) => (
+              <div key={item.key} className={styles.slot}>
+                <a
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  draggable={false}
+                  className={styles.cover}
+                  style={
+                    morph && leadKeys.includes(item.key)
+                      ? {
+                          viewTransitionName: `${morph}-${leadKeys.indexOf(item.key)}`,
+                        }
+                      : undefined
+                  }
+                  aria-label={`${item.title} (${item.meta})`}
+                  onClick={(e) => onCoverClick(e, i)}
+                  onFocus={() => {
+                    if (i !== currentRef.current) centerOn(i);
+                  }}
+                >
+                  <Image
+                    src={item.image}
+                    alt=""
+                    fill
+                    sizes="220px"
+                    unoptimized
+                    loading={Math.abs(i - START) <= 4 ? "eager" : "lazy"}
+                    draggable={false}
+                  />
+                  {roll?.columns.has(i) && (
+                    <span
+                      className={styles.column}
+                      style={
+                        {
+                          "--n": roll.columns.get(i)!.length,
+                          "--d": `${BASE + (i - Math.min(...roll.columns.keys())) * STAGGER}ms`,
+                        } as CSSProperties
+                      }
+                      aria-hidden
+                      // The last window to stop ends the roll.
+                      onAnimationEnd={
+                        i === lastWindow
+                          ? (e) => {
+                              if (
+                                e.target === e.currentTarget &&
+                                rolling.current
+                              )
+                                land(roll.next, currentRef.current);
+                            }
+                          : undefined
+                      }
+                    >
+                      {roll.columns.get(i)!.map((src, k) => (
+                        <span
+                          key={k}
+                          style={{ backgroundImage: `url("${src}")` }}
+                        />
+                      ))}
+                    </span>
+                  )}
+                </a>
+              </div>
+            ))
+          : Array.from({ length: PLACEHOLDERS }, (_, i) => (
+              <div
+                key={i}
+                className={styles.slot}
+                style={{ "--t": i === START ? 1 : 0 } as CSSProperties}
+                aria-hidden
+              >
+                <div className={styles.cover} />
+              </div>
+            ))}
       </div>
 
       <div className="shell">
-        <div className={styles.caption} aria-live="polite">
-          <h2 className={cn("type-display", styles.title)}>
-            {centred && <span key={centred.key}>{centred.title}</span>}
-          </h2>
-          <p className={styles.meta}>{centred?.meta}</p>
+        <div className={styles.caption}>
+          <div className={styles.text} aria-live="polite">
+            <h2 className={cn("type-display", styles.title)}>
+              {centred && <span key={centred.key}>{centred.title}</span>}
+            </h2>
+            <p className={styles.meta}>{centred?.meta}</p>
+          </div>
+          {canPull && (
+            <Lever
+              label={`Pull for new ${shelf.label}`}
+              disabled={!!roll}
+              onPull={pull}
+              className={styles.lever}
+            />
+          )}
         </div>
       </div>
     </section>
