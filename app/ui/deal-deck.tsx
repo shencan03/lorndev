@@ -138,6 +138,14 @@ export default function DealDeck({
       onPointerCancel={onPointerCancel}
       onClick={onClick}
     >
+      {/* Says what a pull does: new songs. It turns with each beckon and while the
+          reel rolls. First, so the cards' :nth-last-child rules still count them. */}
+      <span className={styles.badge} aria-hidden>
+        <svg viewBox="0 0 24 24">
+          <path d="M20 12a8 8 0 1 1-8-8c2.24 0 4.38.89 5.99 2.43L20 8.5" />
+          <path d="M20 4v4.5h-4.5" />
+        </svg>
+      </span>
       {covers
         .slice(0, 3)
         .map((c) => (
